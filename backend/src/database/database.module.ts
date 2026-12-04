@@ -65,6 +65,15 @@ export const ALL_ENTITIES = [
             synchronize: true,
           };
         }
+        if (dbType === 'postgres') {
+          return {
+            type: 'postgres' as const,
+            url: config.get<string>('DATABASE_URL'),
+            ssl: { rejectUnauthorized: false },
+            entities: ALL_ENTITIES,
+            synchronize: true,
+          };
+        }
         return {
           type: 'mysql' as const,
           host: config.get<string>('DB_HOST', 'localhost'),
