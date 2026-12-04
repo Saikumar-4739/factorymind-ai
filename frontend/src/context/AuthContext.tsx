@@ -28,7 +28,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loadMe = useCallback(async () => {
     const token = localStorage.getItem('fm_token');
     if (!token) {
-      setLoading(false);
+      // No login screen: auto sign in as the demo owner account.
+      try {
+        const { data } = await api.post('/auth/login', {
+          email: 'owner@factorymind.ai',
+          password: 'FactoryMind@2026',
+        });
+        localStorage.setItem('fm_token', data.accessToken);
+        setUser(data.user);
+        setTenant(data.tenant);
+      } catch {
+        // fall back to the login page if auto sign-in fails
+      } finally {
+        setLoading(false);
+      }
       return;
     }
     try {
