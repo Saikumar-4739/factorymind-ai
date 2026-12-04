@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ConfigProvider, Spin } from 'antd';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { AuthPage } from './components/AuthPage';
 import { LayoutShell } from './components/LayoutShell';
 import { ModuleKey } from './types';
 import { api } from './services/api';
@@ -49,7 +48,14 @@ const WorkspaceApp: React.FC = () => {
   }
 
   if (!user) {
-    return <AuthPage />;
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#f6faf7] text-slate-600">
+        <div>Unable to reach the server.</div>
+        <button className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white" onClick={() => window.location.reload()}>
+          Retry
+        </button>
+      </div>
+    );
   }
 
   const navigateToAi = (prompt: string) => {
