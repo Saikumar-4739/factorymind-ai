@@ -25,31 +25,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [tenant, setTenant] = useState<TenantInfo | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadMe = useCallback(async () => {
-    const token = localStorage.getItem('fm_token');
-    if (!token) {
-      // No login screen: auto sign in as the demo owner account.
-      try {
-        const { data } = await api.post('/auth/login', {
-          email: 'owner@factorymind.ai',
-          password: 'FactoryMind@2026',
-        });
-        localStorage.setItem('fm_token', data.accessToken);
-        setUser(data.user);
-        setTenant(data.tenant);
-      } catch {
-        // fall back to the login page if auto sign-in fails
-      } finally {
-        setLoading(false);
-      }
-      return;
-    }
+  // No login screen: the app always signs in as the demo owner account.
+  const autoSignIn = useCallback(async () => {
     try {
-      const { data } = await api.get('/auth/me');
+      const { data } = await api.post('/auth/login', {
+        email: 'owner@factorymind.ai',
+        password: 'FactoryMind@2026',
+      });
+      localStorage.setItem('fm_token', data.accessToken);
       setUser(data.user);
       setTenant(data.tenant);
     } catch {
-      localStorage.removeItem('fm_token');
       setUser(null);
       setTenant(null);
     } finally {
@@ -57,15 +43,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const loadMe = useCallback(async () => {
+    if (!localStorage.getItem('fm_token')) {
+      await autoSignIn();
+      return;
+    }
+    try {
+      const { data } = await api.get('/auth/me');
+      setUser(data.user);
+      setTenant(data.tenant);
+      setLoading(false);
+    } catch {
+      localStorage.removeItem('fm_token');
+      await autoSignIn();
+    }
+  }, [autoSignIn]);
+
   useEffect(() => {
     loadMe();
+    // Expired/invalid token: silently sign in again instead of logging out.
     const handler = () => {
-      setUser(null);
-      setTenant(null);
+      autoSignIn();
     };
     window.addEventListener('fm:unauthorized', handler);
     return () => window.removeEventListener('fm:unauthorized', handler);
-  }, [loadMe]);
+  }, [loadMe, autoSignIn]);
 
   const login = async (email: string, password: string) => {
     const { data } = await api.post('/auth/login', { email, password });
