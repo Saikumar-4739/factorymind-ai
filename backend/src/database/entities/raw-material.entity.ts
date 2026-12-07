@@ -59,7 +59,7 @@ export class RawMaterial {
   @Column({ type: 'int', default: 7 })
   leadTimeDays: number;
 
-  @Column({ type: 'datetime', nullable: true })
+  @Column({ type: Date, nullable: true })
   lastMovementDate: Date | null;
 
   @Column({ type: 'float', default: 0 })

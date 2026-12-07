@@ -50,7 +50,7 @@ export class ApprovalAction {
   @Column({ type: 'text', nullable: true })
   reviewNote: string | null;
 
-  @Column({ type: 'datetime', nullable: true })
+  @Column({ type: Date, nullable: true })
   reviewedAt: Date | null;
 
   @CreateDateColumn()

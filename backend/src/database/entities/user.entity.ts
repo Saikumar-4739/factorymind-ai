@@ -35,7 +35,7 @@ export class User {
   @Column({ type: 'boolean', default: true })
   isActive: boolean;
 
-  @Column({ type: 'datetime', nullable: true })
+  @Column({ type: Date, nullable: true })
   lastLoginAt: Date | null;
 
   @CreateDateColumn()
