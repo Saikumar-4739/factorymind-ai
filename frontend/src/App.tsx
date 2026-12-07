@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ConfigProvider, Spin } from 'antd';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthPage } from './components/AuthPage';
 import { LayoutShell } from './components/LayoutShell';
 import { ModuleKey } from './types';
 import { api } from './services/api';
@@ -38,6 +39,18 @@ const WorkspaceApp: React.FC = () => {
       })
       .catch(() => {});
   }, [user, activeModule]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f6faf7]">
+        <Spin size="large" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <AuthPage />;
+  }
 
   const navigateToAi = (prompt: string) => {
     setQueuedPrompt(prompt);
@@ -94,20 +107,7 @@ const WorkspaceApp: React.FC = () => {
       onQuickAsk={navigateToAi}
       alertCount={alertCount}
     >
-      {loading ? (
-        <div className="flex items-center justify-center py-24">
-          <Spin size="large" />
-        </div>
-      ) : !user ? (
-        <div className="flex flex-col items-center justify-center gap-3 py-24 text-slate-600">
-          <div>Unable to reach the server.</div>
-          <button className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white" onClick={() => window.location.reload()}>
-            Retry
-          </button>
-        </div>
-      ) : (
-        renderPage()
-      )}
+      {renderPage()}
     </LayoutShell>
   );
 };

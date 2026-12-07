@@ -25,17 +25,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [tenant, setTenant] = useState<TenantInfo | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // No login screen: the app always signs in as the demo owner account.
-  const autoSignIn = useCallback(async () => {
+  const loadMe = useCallback(async () => {
+    if (!localStorage.getItem('fm_token')) {
+      setLoading(false);
+      return;
+    }
     try {
-      const { data } = await api.post('/auth/login', {
-        email: 'owner@factorymind.ai',
-        password: 'FactoryMind@2026',
-      });
-      localStorage.setItem('fm_token', data.accessToken);
+      const { data } = await api.get('/auth/me');
       setUser(data.user);
       setTenant(data.tenant);
     } catch {
+      localStorage.removeItem('fm_token');
       setUser(null);
       setTenant(null);
     } finally {
@@ -43,31 +43,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  const loadMe = useCallback(async () => {
-    if (!localStorage.getItem('fm_token')) {
-      await autoSignIn();
-      return;
-    }
-    try {
-      const { data } = await api.get('/auth/me');
-      setUser(data.user);
-      setTenant(data.tenant);
-      setLoading(false);
-    } catch {
-      localStorage.removeItem('fm_token');
-      await autoSignIn();
-    }
-  }, [autoSignIn]);
-
   useEffect(() => {
     loadMe();
-    // Expired/invalid token: silently sign in again instead of logging out.
+    // Expired/invalid token: send the user back to the login page.
     const handler = () => {
-      autoSignIn();
+      setUser(null);
+      setTenant(null);
     };
     window.addEventListener('fm:unauthorized', handler);
     return () => window.removeEventListener('fm:unauthorized', handler);
-  }, [loadMe, autoSignIn]);
+  }, [loadMe]);
 
   const login = async (email: string, password: string) => {
     const { data } = await api.post('/auth/login', { email, password });

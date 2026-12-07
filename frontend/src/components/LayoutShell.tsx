@@ -16,6 +16,7 @@ import {
   Settings,
   Factory,
   Menu,
+  LogOut,
   Search,
   ChevronRight,
 } from 'lucide-react';
@@ -60,7 +61,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   alertCount,
   children,
 }) => {
-  const { user, tenant } = useAuth();
+  const { user, tenant, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [quickPrompt, setQuickPrompt] = useState('');
 
@@ -141,6 +142,13 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             <div className="text-xs font-semibold text-slate-900 truncate">{user?.name}</div>
             <div className="text-[11px] text-slate-500 truncate">{user?.role}</div>
           </div>
+          <button
+            onClick={logout}
+            title="Sign Out"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
       </div>
     </div>
@@ -217,6 +225,8 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                 items: [
                   { key: 'role', label: `Role: ${user?.role}`, disabled: true },
                   { key: 'settings', label: 'AI Configuration', onClick: () => onSelectModule('settings') },
+                  { type: 'divider' },
+                  { key: 'logout', label: 'Sign Out', danger: true, onClick: logout },
                 ],
               }}
             >
