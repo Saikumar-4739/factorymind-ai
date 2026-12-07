@@ -343,7 +343,7 @@ export const AiChatPage: React.FC<AiChatPageProps> = ({
                 ) : (
                   <div className="space-y-3">
                     {/* Tool Calls Executed */}
-                    {m.toolCalls && m.toolCalls.length > 0 && (
+                    {Array.isArray(m.toolCalls) && m.toolCalls.length > 0 && (
                       <div className="flex flex-wrap gap-1.5">
                         {m.toolCalls.map((tc, idx) => (
                           <span
@@ -370,7 +370,7 @@ export const AiChatPage: React.FC<AiChatPageProps> = ({
                     )}
 
                     {/* Inline Chart */}
-                    {m.visuals?.chartData && m.visuals.chartData.length > 0 && (
+                    {m.visuals && Array.isArray(m.visuals.chartData) && m.visuals.chartData.length > 0 && (
                       <div className="bg-white rounded-xl border border-slate-200 p-3">
                         <div className="text-xs font-semibold text-slate-800 mb-2">
                           {m.visuals.chartTitle}
@@ -419,7 +419,7 @@ export const AiChatPage: React.FC<AiChatPageProps> = ({
                     )}
 
                     {/* Inline Table */}
-                    {m.visuals?.tableData && m.visuals.tableData.length > 0 && (
+                    {m.visuals && Array.isArray(m.visuals.tableData) && m.visuals.tableData.length > 0 && (
                       <div className="bg-white rounded-xl border border-slate-200 p-3 overflow-x-auto">
                         <div className="text-xs font-semibold text-slate-800 mb-2">
                           {m.visuals.tableTitle}
@@ -452,7 +452,7 @@ export const AiChatPage: React.FC<AiChatPageProps> = ({
                     )}
 
                     {/* Source Data References */}
-                    {m.sources && m.sources.length > 0 && (
+                    {Array.isArray(m.sources) && m.sources.length > 0 && (
                       <div className="pt-2 border-t border-slate-200/80 flex flex-wrap items-center gap-1.5">
                         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 mr-1">
                           <Database className="w-3 h-3" /> Sources:

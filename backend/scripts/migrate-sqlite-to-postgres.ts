@@ -30,8 +30,23 @@ async function main() {
 
   // ALL_ENTITIES is ordered parents-first, so foreign keys are satisfied.
   for (const entity of ALL_ENTITIES) {
-    const table = target.getMetadata(entity).tableName;
+    const meta = target.getMetadata(entity);
+    const table = meta.tableName;
     const rows: any[] = await source.query(`SELECT * FROM "${table}"`);
+    // Raw rows hold simple-json columns as JSON text; TypeORM would stringify
+    // them again on insert, so parse them back to values first.
+    const jsonCols = meta.columns.filter((c) => c.type === 'simple-json').map((c) => c.databaseName);
+    for (const row of rows) {
+      for (const col of jsonCols) {
+        if (typeof row[col] === 'string') {
+          try {
+            row[col] = JSON.parse(row[col]);
+          } catch {
+            // leave non-JSON text as-is
+          }
+        }
+      }
+    }
     if (!rows.length) {
       console.log(`${table}: 0 rows`);
       continue;
