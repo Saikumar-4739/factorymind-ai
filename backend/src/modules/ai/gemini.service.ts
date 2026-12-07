@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -650,7 +650,11 @@ export class GeminiService {
     }
 
     if (!resolvedTranscript) {
-      resolvedTranscript = "What is today's production status?";
+      throw new BadRequestException(
+        input.audioBase64 && !effectiveKey
+          ? 'Audio transcription needs a Gemini API key (Settings → AI Configuration). Use the mic in Chrome/Edge or type your command.'
+          : 'Could not understand the audio. Please try again or type your command.',
+      );
     }
 
     const chatResult = await this.runAssistantTurn(actor, {
