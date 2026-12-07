@@ -25,6 +25,11 @@ import { UserRole } from '../../common/enums/role.enum';
 export class ProductionController {
   constructor(private readonly productionService: ProductionService) {}
 
+  @Get('units')
+  getUnits(@CurrentUser() user: AuthUser) {
+    return this.productionService.getUnits(user.tenantId);
+  }
+
   @Get('lines')
   getLines(@CurrentUser() user: AuthUser) {
     return this.productionService.getLines(user.tenantId);
@@ -47,12 +52,14 @@ export class ProductionController {
     @Query('search') search?: string,
     @Query('lineCode') lineCode?: string,
     @Query('priority') priority?: string,
+    @Query('unitCode') unitCode?: string,
   ) {
     return this.productionService.getOrders(user.tenantId, {
       status,
       search,
       lineCode,
       priority,
+      unitCode,
     });
   }
 

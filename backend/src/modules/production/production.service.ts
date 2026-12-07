@@ -16,6 +16,8 @@ import {
 } from './dto/production.dto';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
+import { orderScope, unitHidden, forUnitStyles, forUnitOrders } from '../../common/unit-context';
+
 
 @Injectable()
 export class ProductionService {
@@ -36,19 +38,37 @@ export class ProductionService {
   ) {}
 
   async getLines(tenantId: string) {
-    return this.lineRepo.find({ where: { tenantId }, order: { code: 'ASC' } });
+    return unitHidden(await this.lineRepo.find({ where: { tenantId }, order: { code: 'ASC' } }));
   }
 
   async getStyles(tenantId: string) {
-    return this.styleRepo.find({ where: { tenantId }, order: { styleCode: 'ASC' } });
+    const [styles, orders] = await Promise.all([
+      this.styleRepo.find({ where: { tenantId }, order: { styleCode: 'ASC' } }),
+      this.orderRepo.find({ where: orderScope(tenantId) }),
+    ]);
+    return forUnitStyles(styles, orders, (s) => s.id);
+  }
+
+  /** Distinct plant units with order counts (ignores the active unit, so the selector can list them all). */
+  async getUnits(tenantId: string) {
+    const rows = await this.orderRepo
+      .createQueryBuilder('o')
+      .select('o.unitCode', 'unitCode')
+      .addSelect('COUNT(*)', 'orders')
+      .where('o.tenantId = :tenantId', { tenantId })
+      .andWhere('o.unitCode IS NOT NULL')
+      .groupBy('o.unitCode')
+      .orderBy('o.unitCode', 'ASC')
+      .getRawMany();
+    return rows.map((r) => ({ unitCode: r.unitCode as string, orders: Number(r.orders) }));
   }
 
   async getOrders(
     tenantId: string,
-    filters?: { status?: string; search?: string; lineCode?: string; priority?: string },
+    filters?: { status?: string; search?: string; lineCode?: string; priority?: string; unitCode?: string },
   ) {
     const [orders, styles, lines] = await Promise.all([
-      this.orderRepo.find({ where: { tenantId }, order: { dueDate: 'ASC' } }),
+      this.orderRepo.find({ where: orderScope(tenantId), order: { dueDate: 'ASC' } }),
       this.styleRepo.find({ where: { tenantId } }),
       this.lineRepo.find({ where: { tenantId } }),
     ]);
@@ -90,6 +110,9 @@ export class ProductionService {
     }
     if (filters?.priority && filters.priority !== 'ALL') {
       enriched = enriched.filter((o) => o.priority === filters.priority);
+    }
+    if (filters?.unitCode && filters.unitCode !== 'ALL') {
+      enriched = enriched.filter((o) => o.unitCode === filters.unitCode);
     }
     if (filters?.lineCode) {
       enriched = enriched.filter(
@@ -301,11 +324,13 @@ export class ProductionService {
   }
 
   async getProductionIntelligence(tenantId: string) {
-    const [logs, lines, orders] = await Promise.all([
+    const [allLogs, allLines, orders] = await Promise.all([
       this.logRepo.find({ where: { tenantId }, order: { logDate: 'ASC' } }),
       this.lineRepo.find({ where: { tenantId }, order: { code: 'ASC' } }),
-      this.orderRepo.find({ where: { tenantId } }),
+      this.orderRepo.find({ where: orderScope(tenantId) }),
     ]);
+    const logs = forUnitOrders(allLogs, orders);
+    const lines = unitHidden(allLines);
 
     const dateMap = new Map<
       string,

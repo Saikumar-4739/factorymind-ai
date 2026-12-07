@@ -60,6 +60,7 @@ export const OrdersPage: React.FC = () => {
     load();
   }, [status]);
 
+
   const openDetail = async (id: string) => {
     const { data } = await api.get(`/production/orders/${id}`);
     setDetail(data);
@@ -141,6 +142,7 @@ export const OrdersPage: React.FC = () => {
           columns={[
             { title: 'Order #', dataIndex: 'orderNumber', render: (v) => <strong>{v}</strong> },
             { title: 'Buyer', dataIndex: 'buyer' },
+            { title: 'Unit', dataIndex: 'unitCode', width: 80, render: (v) => (v ? <Tag color="blue">{v}</Tag> : '-') },
             {
               title: 'Style',
               render: (_, r: any) => (

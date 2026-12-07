@@ -37,6 +37,7 @@ export type ModuleKey =
   | 'reports'
   | 'alerts'
   | 'users'
+  | 'xpparel'
   | 'settings';
 
 export interface ChatSource {

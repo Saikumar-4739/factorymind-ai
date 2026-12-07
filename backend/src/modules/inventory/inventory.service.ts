@@ -11,6 +11,8 @@ import {
 import { CreateMaterialDto, AdjustStockDto } from './dto/inventory.dto';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
+import { orderScope, unitHidden, forUnitStyles, forUnitOrders } from '../../common/unit-context';
+
 
 @Injectable()
 export class InventoryService {
@@ -29,10 +31,12 @@ export class InventoryService {
   ) {}
 
   async getMaterials(tenantId: string, filters?: { category?: string; search?: string }) {
-    let items = await this.materialRepo.find({
-      where: { tenantId },
-      order: { sku: 'ASC' },
-    });
+    let items = unitHidden(
+      await this.materialRepo.find({
+        where: { tenantId },
+        order: { sku: 'ASC' },
+      }),
+    );
 
     if (filters?.category && filters.category !== 'ALL') {
       items = items.filter((m) => m.category === filters.category);
@@ -152,12 +156,14 @@ export class InventoryService {
   }
 
   async getShortageAnalysis(tenantId: string) {
-    const [materials, bomItems, orders, styles] = await Promise.all([
+    const [materials, allBomItems, orders, allStyles] = await Promise.all([
       this.getMaterials(tenantId),
       this.bomRepo.find({ where: { tenantId } }),
-      this.orderRepo.find({ where: { tenantId } }),
+      this.orderRepo.find({ where: orderScope(tenantId) }),
       this.styleRepo.find({ where: { tenantId } }),
     ]);
+    const bomItems = forUnitStyles(allBomItems, orders, (b) => b.styleId);
+    const styles = forUnitStyles(allStyles, orders, (s) => s.id);
 
     const pendingOrders = orders.filter((o) => o.status !== 'COMPLETED');
     const styleMap = new Map(styles.map((s) => [s.id, s]));
@@ -282,11 +288,13 @@ export class InventoryService {
   }
 
   async getConsumptionAnalytics(tenantId: string) {
-    const [consumptions, materials, orders] = await Promise.all([
+    const [allConsumptions, allMaterials, orders] = await Promise.all([
       this.consumptionRepo.find({ where: { tenantId }, order: { recordedDate: 'DESC' } }),
       this.materialRepo.find({ where: { tenantId } }),
-      this.orderRepo.find({ where: { tenantId } }),
+      this.orderRepo.find({ where: orderScope(tenantId) }),
     ]);
+    const consumptions = forUnitOrders(allConsumptions, orders);
+    const materials = unitHidden(allMaterials);
 
     const matMap = new Map(materials.map((m) => [m.id, m]));
     const orderMap = new Map(orders.map((o) => [o.id, o]));

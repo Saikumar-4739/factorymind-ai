@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Badge, Drawer, Dropdown, Tag, Input } from 'antd';
+import { Badge, Drawer, Dropdown, Tag, Input, Select } from 'antd';
 import {
   LayoutDashboard,
   MessageSquareText,
@@ -13,6 +13,7 @@ import {
   FileBarChart2,
   BellRing,
   Users,
+  Database,
   Settings,
   Factory,
   Menu,
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 import { ModuleKey } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { useUnit } from '../context/UnitContext';
 
 export interface NavItem {
   key: ModuleKey;
@@ -43,6 +45,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'reports', label: 'AI Reports', group: 'Intelligence & Governance', icon: <FileBarChart2 className="w-4 h-4" /> },
   { key: 'alerts', label: 'Alerts & Approvals', group: 'Intelligence & Governance', icon: <BellRing className="w-4 h-4" /> },
   { key: 'users', label: 'Users & Roles', group: 'Intelligence & Governance', icon: <Users className="w-4 h-4" /> },
+  { key: 'xpparel', label: 'Xpparel Integration', group: 'Intelligence & Governance', icon: <Database className="w-4 h-4" /> },
   { key: 'settings', label: 'AI Configuration', group: 'Intelligence & Governance', icon: <Settings className="w-4 h-4" /> },
 ];
 
@@ -62,6 +65,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   children,
 }) => {
   const { user, tenant, logout } = useAuth();
+  const { unit, units, setUnit } = useUnit();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [quickPrompt, setQuickPrompt] = useState('');
 
@@ -200,6 +204,20 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           </div>
 
           <div className="flex items-center gap-3 flex-1 max-w-md justify-end">
+            {units.length > 0 && (
+              <Select
+                value={unit}
+                onChange={setUnit}
+                size="middle"
+                style={{ width: 150 }}
+                className="shrink-0"
+                title="Active unit: applies to all pages"
+                options={[
+                  { value: 'ALL', label: 'All units' },
+                  ...units.map((u) => ({ value: u.unitCode, label: `Unit ${u.unitCode} (${u.orders})` })),
+                ]}
+              />
+            )}
             <Input
               value={quickPrompt}
               onChange={(e) => setQuickPrompt(e.target.value)}

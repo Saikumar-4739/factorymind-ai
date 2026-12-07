@@ -607,7 +607,7 @@ export class GeminiService {
     // Default: Today's production status
     const dash = await invoke('get_dashboard_kpis');
     return {
-      reply: `**Today's Manufacturing Status (ACTUAL ERP Data)**\n\n- **Production Orders**: **${dash.kpis.totalOrders} total** — **${dash.kpis.inProgressOrders}** in progress, **${dash.kpis.completedOrders}** completed, **${dash.kpis.delayedOrders}** delayed.\n- **Today's Output**: **${dash.todayProduction.actualOutput}** / **${dash.todayProduction.plannedOutput}** planned units (**${dash.todayProduction.attainmentPct}%** attainment).\n- **Plant Efficiency**: **${dash.kpis.overallEfficiencyPct}%** overall across 5 bays.\n- **Inventory & Alerts**: **${dash.kpis.inventoryAvailabilityPct}%** availability, **${dash.kpis.materialShortageAlerts}** material shortages, **${dash.kpis.pendingApprovalsCount}** pending human approvals.`,
+      reply: `**Today's Manufacturing Status (ACTUAL ERP Data)**\n\n- **Production Orders**: **${dash.kpis.totalOrders} total** — **${dash.kpis.inProgressOrders}** in progress, **${dash.kpis.completedOrders}** completed, **${dash.kpis.delayedOrders}** delayed.\n- **Today's Output**: **${dash.todayProduction.actualOutput}** / **${dash.todayProduction.plannedOutput}** planned units (**${dash.todayProduction.attainmentPct}%** attainment).\n- **Plant Efficiency**: **${dash.kpis.overallEfficiencyPct}%** overall across ${dash.linePerformance.length} bays.\n- **Inventory & Alerts**: **${dash.kpis.inventoryAvailabilityPct}%** availability, **${dash.kpis.materialShortageAlerts}** material shortages, **${dash.kpis.pendingApprovalsCount}** pending human approvals.`,
       toolCalls,
       sources,
       visuals,

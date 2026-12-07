@@ -18,6 +18,8 @@ import { ProductionService } from '../production/production.service';
 import { InventoryService } from '../inventory/inventory.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
+import { orderScope, unitHidden, forUnitOrders, forUnitAlerts } from '../../common/unit-context';
+
 
 @Injectable()
 export class IntelligenceService {
@@ -47,11 +49,13 @@ export class IntelligenceService {
         this.productionService.getProductionIntelligence(tenantId),
         this.inventoryService.getMaterials(tenantId),
         this.inventoryService.getShortageAnalysis(tenantId),
-        this.alertRepo.find({ where: { tenantId }, order: { createdAt: 'DESC' } }),
-        this.approvalRepo.find({
-          where: { tenantId, status: 'PENDING' },
-          order: { createdAt: 'DESC' },
-        }),
+        this.alertRepo.find({ where: { tenantId }, order: { createdAt: 'DESC' } }).then(forUnitAlerts),
+        this.approvalRepo
+          .find({
+            where: { tenantId, status: 'PENDING' },
+            order: { createdAt: 'DESC' },
+          })
+          .then(unitHidden),
       ]);
 
     const totalOrders = orders.length;
@@ -146,11 +150,13 @@ export class IntelligenceService {
   }
 
   async getBottlenecks(tenantId: string) {
-    const [lines, logs, orders] = await Promise.all([
+    const [allLines, allLogs, orders] = await Promise.all([
       this.lineRepo.find({ where: { tenantId }, order: { code: 'ASC' } }),
       this.logRepo.find({ where: { tenantId }, order: { logDate: 'DESC' } }),
-      this.orderRepo.find({ where: { tenantId } }),
+      this.orderRepo.find({ where: orderScope(tenantId) }),
     ]);
+    const lines = unitHidden(allLines);
+    const logs = forUnitOrders(allLogs, orders);
 
     const bottlenecks = lines.map((line) => {
       const lineLogs = logs.filter((l) => l.lineId === line.id);
@@ -247,13 +253,15 @@ export class IntelligenceService {
   }
 
   async getPredictiveInsights(tenantId: string) {
-    const [orders, lines, logs, shortages, materials] = await Promise.all([
+    const [orders, allLines, allLogs, shortages, materials] = await Promise.all([
       this.productionService.getOrders(tenantId, { status: 'PENDING' }),
       this.lineRepo.find({ where: { tenantId } }),
       this.logRepo.find({ where: { tenantId }, order: { logDate: 'DESC' } }),
       this.inventoryService.getShortageAnalysis(tenantId),
       this.inventoryService.getMaterials(tenantId),
     ]);
+    const lines = unitHidden(allLines);
+    const logs = forUnitOrders(allLogs, orders);
 
     const lineMap = new Map(lines.map((l) => [l.id, l]));
     const today = new Date();
@@ -382,10 +390,12 @@ export class IntelligenceService {
     if (status && status !== 'ALL') {
       where.status = status;
     }
-    return this.alertRepo.find({
-      where: where as any,
-      order: { createdAt: 'DESC' },
-    });
+    return forUnitAlerts(
+      await this.alertRepo.find({
+        where: where as any,
+        order: { createdAt: 'DESC' },
+      }),
+    );
   }
 
   async updateAlertStatus(
@@ -415,10 +425,12 @@ export class IntelligenceService {
   }
 
   async getApprovals(tenantId: string) {
-    return this.approvalRepo.find({
-      where: { tenantId },
-      order: { createdAt: 'DESC' },
-    });
+    return unitHidden(
+      await this.approvalRepo.find({
+        where: { tenantId },
+        order: { createdAt: 'DESC' },
+      }),
+    );
   }
 
   async createApprovalRequest(input: {

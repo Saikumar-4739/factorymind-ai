@@ -12,6 +12,7 @@ import { InventoryModule } from './modules/inventory/inventory.module';
 import { IntelligenceModule } from './modules/intelligence/intelligence.module';
 import { AiModule } from './modules/ai/ai.module';
 import { ReportsModule } from './modules/reports/reports.module';
+import { XpparelModule } from './modules/xpparel/xpparel.module';
 import { HealthController } from './health.controller';
 
 const redisImports =
@@ -34,7 +35,7 @@ const redisImports =
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: ['.env', '../.env'],
+      envFilePath: ['.env.local', '.env', '../.env'],
     }),
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
@@ -55,6 +56,7 @@ const redisImports =
     IntelligenceModule,
     AiModule,
     ReportsModule.register(),
+    XpparelModule,
   ],
   controllers: [HealthController],
   providers: [

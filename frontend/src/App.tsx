@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ConfigProvider, Spin } from 'antd';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { UnitProvider, useUnit } from './context/UnitContext';
 import { AuthPage } from './components/AuthPage';
 import { LayoutShell } from './components/LayoutShell';
 import { ModuleKey } from './types';
@@ -19,9 +20,11 @@ import { ReportsPage } from './pages/ReportsPage';
 import { AlertsPage } from './pages/AlertsPage';
 import { UsersPage } from './pages/UsersPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { XpparelPage } from './pages/XpparelPage';
 
 const WorkspaceApp: React.FC = () => {
   const { user, loading } = useAuth();
+  const { unit } = useUnit();
   const [activeModule, setActiveModule] = useState<ModuleKey>('dashboard');
   const [queuedPrompt, setQueuedPrompt] = useState<string | undefined>();
   const [alertCount, setAlertCount] = useState(0);
@@ -93,6 +96,8 @@ const WorkspaceApp: React.FC = () => {
         return <AlertsPage onCountChange={setAlertCount} />;
       case 'users':
         return <UsersPage />;
+      case 'xpparel':
+        return <XpparelPage />;
       case 'settings':
         return <SettingsPage />;
       default:
@@ -107,7 +112,8 @@ const WorkspaceApp: React.FC = () => {
       onQuickAsk={navigateToAi}
       alertCount={alertCount}
     >
-      {renderPage()}
+      {/* key: switching unit remounts the page so it reloads its data for the new unit */}
+      <React.Fragment key={unit}>{renderPage()}</React.Fragment>
     </LayoutShell>
   );
 };
@@ -124,7 +130,9 @@ export function App() {
       }}
     >
       <AuthProvider>
-        <WorkspaceApp />
+        <UnitProvider>
+          <WorkspaceApp />
+        </UnitProvider>
       </AuthProvider>
     </ConfigProvider>
   );

@@ -41,6 +41,10 @@ export class ProductionOrder {
   @Column({ type: 'varchar', length: 36, nullable: true })
   lineId: string | null;
 
+  // Plant unit the order belongs to (Xpparel unit code, e.g. BR / C03). Null for non-synced orders.
+  @Column({ type: 'varchar', length: 32, nullable: true })
+  unitCode: string | null;
+
   @Column({ type: 'int' })
   plannedQty: number;
 

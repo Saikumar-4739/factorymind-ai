@@ -12,6 +12,10 @@ api.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  const unit = localStorage.getItem('fm_unit');
+  if (unit && unit !== 'ALL') {
+    config.headers['X-Unit-Code'] = unit;
+  }
   return config;
 });
 
@@ -48,6 +52,9 @@ export async function streamAiChat(
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(localStorage.getItem('fm_unit') && localStorage.getItem('fm_unit') !== 'ALL'
+        ? { 'X-Unit-Code': localStorage.getItem('fm_unit') as string }
+        : {}),
     },
     body: JSON.stringify(payload),
   });
